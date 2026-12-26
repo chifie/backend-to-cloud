@@ -35,3 +35,42 @@ History becomes easy to read.
 | `git push -u origin <name>` | send the branch to GitHub; `-u` links it so next time just `git push` |
 | `git branch -d <name>` | delete a local branch (Git refuses if not merged yet, so it's safe) |
 | `git push origin --delete <name>` | delete the branch on GitHub |
+
+## Practical: full PR cycle on my hotspot project
+Change: add a **Payments** section to the README explaining payment modes.
+I chose not to call it "demo": the app already switches with `PAYMENT_PROVIDER` (`mock` for dev/tests, a real gateway later), so the README stays true after I integrate a real gateway.
+
+```bash
+cd ~/Desktop/PROJECTS/wifi-hotspot-system
+git branch                          # * main
+git pull                            # Already up to date.
+git switch -c docs/payment-setup    # Switched to a new branch
+cat >> README.md <<'END'            # >> appends (a single > would wipe the file!)
+...Payments section...
+END
+git diff                            # @@ -1,3 +1,16 @@ → 13 new green lines
+git add README.md && git commit -m "docs: explain payment modes in README"
+                                    # [docs/payment-setup 457163b] 1 file changed, 13 insertions(+)
+git push -u origin docs/payment-setup
+                                    # remote: Create a pull request ... https://github.com/...
+```
+Then on GitHub: **Compare & pull request** → base `main` ← compare `docs/payment-setup` → **Create pull request** → CI ran → ✅ green → **Merge** → **Confirm merge**.
+
+```bash
+git switch main && git pull         # Fast-forward: README.md | 13 +++
+git branch -d docs/payment-setup && git push origin --delete docs/payment-setup
+```
+- **Fast-forward** = Git just moved `main` forward; no conflicts.
+
+## Practical: branch protection on `main`
+GitHub → repo → **Settings → Branches → Add classic branch protection rule**
+- Branch name pattern: `main`
+- ✅ Require a pull request before merging (unticked *Require approvals*: I work alone)
+- ✅ Require status checks to pass → selected my CI job `build`
+- **Create**
+
+Why: if broken code reaches `main` (e.g. the rate limiter returning 430 instead of 429), the live system can fail. Now CI goes red and GitHub blocks the merge. In a team, this protects everyone.
+Note: as repo admin I can still bypass unless *Do not allow bypassing the above settings* is ticked.
+
+## Answer for the friend who cloned my repo
+"No STK push" = payments run in `mock` mode; no real gateway is connected yet. That's expected, not a bug.
