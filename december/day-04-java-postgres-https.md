@@ -57,3 +57,15 @@ sudo certbot renew --dry-run
 ## Lessons
 - `connection refused` = nothing is listening on that port → check the service first.
 - Test restores, not just backups.
+
+## Revision practical: 27 Dec 2026 (Killercoda) ✅
+```bash
+apt install -y postgresql
+sudo -u postgres psql -c "CREATE USER hotspot WITH PASSWORD '<dev-password>';" -c "CREATE DATABASE hotspot OWNER hotspot;"
+ss -tlnp | grep 5432
+```
+- PostgreSQL 16, cluster `16/main`. `CREATE ROLE` + `CREATE DATABASE` ✅
+- `--auth-local peer` → inside the server, Linux username = DB user (no password for `sudo -u postgres`).
+- `--auth-host scram-sha-256` → network connections (like Spring Boot) need a password, stored securely.
+- `LISTEN 127.0.0.1:5432` → database only reachable inside the server, never exposed ✅
+- HTTPS lab still waits for a VPS + domain.
