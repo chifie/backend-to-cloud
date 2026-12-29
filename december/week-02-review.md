@@ -43,4 +43,5 @@ Docker Compose, volumes and networks, Spring Data JPA + PostgreSQL, Flyway, serv
 
 ## Revision practicals
 - 28 Dec 2026: Docker basics lab ✅ (run, ps, ports, logs, exec, stop/rm, images)
-- 29 Dec 2026: multi-stage Dockerfile for the hotspot backend (planned)
+- 29 Dec 2026: multi-stage Dockerfile for the hotspot backend ✅ (built, ran on deploy_default, merged as PR #3)
+- **Week 2 revision complete ✅**
