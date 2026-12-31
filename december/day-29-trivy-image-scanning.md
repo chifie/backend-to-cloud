@@ -1,6 +1,6 @@
 # Day 29: Image scanning with Trivy
 **Date:** Wednesday, 30 Dec 2026 (Week 5 · CD) · done 1 Jan 2027
-**Status:** Theory done ✅ · Local scan started · CI file ready to apply
+**Status:** Done ✅ (PR #7: Trivy gate in CI, Tomcat CVE fixed)
 
 ## Why scan an image?
 My image is not only my code. `hotspot-backend` also carries:
@@ -76,6 +76,32 @@ curl -fsSL -o .github/workflows/ci.yml https://raw.githubusercontent.com/chifie/
 git add .github/workflows/ci.yml && git commit -m "ci: scan image with Trivy before pushing to GHCR" && git push -u origin ci/trivy-scan
 ```
 Then open the PR, watch the `docker` job's Trivy steps, merge when green.
+
+## Results (1 Jan 2027)
+### Laptop (`hotspot-backend:dev`, old image)
+- Last table: Go `stdlib` v1.27.3, **5 HIGH, 0 CRITICAL**, fixed in 1.27.5 (inside the base image, not my code). Fix later: rebuild with `docker build --pull` when eclipse-temurin publishes a new image.
+
+### CI, first run: the gate did its job ❌ → ✅
+- Report: OS (Ubuntu) 6 HIGH (glibc, shadow-utils), `app.jar` **1 CRITICAL**, Go stdlib 5 HIGH.
+- CRITICAL: `tomcat-embed-core` 11.0.27, **CVE-2026-118028**, fixed in 11.0.29.
+- Gate failed → login + push to GHCR **skipped**. On main, this image would never have been published.
+- Why the laptop said 0 CRITICAL: it scanned an older image, and I only looked at the last table.
+
+### Fix
+Spring Boot lets you override a managed dependency version with a property in `pom.xml`:
+```xml
+<properties>
+    <java.version>25</java.version>
+    <tomcat.version>11.0.29</tomcat.version>
+</properties>
+```
+Commit: `fix(deps): bump embedded Tomcat to 11.0.29 (CVE-2026-118028)`.
+Second run: `build` ✅ (tests pass on new Tomcat), `docker` ✅ (gate passed, push skipped because it's a PR).
+
+### Lessons
+- A scan gate turns "we hope it's safe" into a rule the pipeline enforces.
+- Always read **every** table in a Trivy report (OS, jar, binaries), not just the last one.
+- Most fixes are a version bump, not code changes.
 
 ## Self-test
 - [ ] What is a CVE?
