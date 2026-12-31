@@ -1,6 +1,6 @@
 # Day 18 — Spring Boot CRUD API + PostgreSQL in Docker Compose, behind Nginx
 **Date:** Saturday, 19 Dec 2026 (Week 3 · Compose and JPA)
-**Status:** Theory done · Practical pending
+**Status:** Theory done · Practical done ✅ (revision, 31 Dec 2026)
 
 ## CRUD over REST
 | Action | HTTP | URL | Success |
@@ -76,3 +76,18 @@ Nginx in front of `traefik/whoami` with Compose:
 
 ## Next
 On a VPS: same compose.yaml + real HTTPS. Then CI with GitHub Actions (Week 4).
+
+## Practical done — revision 31 Dec 2026 (hotspot project)
+- `deploy/nginx/default.conf`: `listen 80`, `proxy_pass http://backend:8080`, headers `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto`.
+- New `nginx` service: `nginx:1.27-alpine`, port `127.0.0.1:8088:80` (host Nginx from Week 1 may hold port 80), config mounted read-only.
+- Backend `ports` removed → reachable only inside the Compose network. `ps` shows `8080/tcp` with no `->` = EXPOSE only, not published.
+
+### Troubleshooting: SELinux
+- Symptom: `curl :8088` → HTTP 000 (nobody answering).
+- Logs: `docker logs --tail 3 hotspot-nginx` → `open() "/etc/nginx/conf.d/default.conf" failed (13: Permission denied)`.
+- Cause: Fedora SELinux blocks containers from reading host files without the right label.
+- Fix: volume option `:ro,Z` → Docker relabels the file for the container.
+- Retest: `curl :8088` → HTTP 401 ✅; `curl :8080` → 000 (backend hidden) ✅.
+- Method: symptom → logs → real error → fix → retest.
+
+Merged as PR #6 (`build/compose-nginx`).
