@@ -1,6 +1,6 @@
 # Day 13 — Docker Compose
 **Date:** Monday, 14 Dec 2026 (Week 3 · Compose and JPA)
-**Status:** Theory done · Lab pending
+**Status:** Theory done · Lab done ✅ (revision, 31 Dec 2026)
 
 ## What Compose is
 One YAML file (`compose.yaml`) describes several containers; one command starts them all: `docker compose up -d`.
@@ -72,3 +72,20 @@ volumes:
 
 ## Connection to work
 "Connection refused 127.0.0.1:5433" = an app looking for the database on `localhost` instead of the right host/service name.
+
+## Lab done — revision 31 Dec 2026 (hotspot project)
+Added the backend to `deploy/docker-compose.yml` next to Postgres:
+- `db`: `postgres:16-alpine`, volume `pgdata`, port `127.0.0.1:5432:5432` (was `5432:5432`, open to the network).
+- `healthcheck` on db: `pg_isready -U hotspot -d hotspot` every 5 s.
+- `backend`: `build: ../backend`, env `DB_URL=jdbc:postgresql://db:5432/hotspot`, `DB_USER`, `DB_PASSWORD=<dev-password>`.
+- `depends_on: db: condition: service_healthy` → backend waits until the DB is *ready*, not just started.
+
+Commands:
+- `grep -rn '\${' backend/src/main/resources/` → list the env vars Spring reads (`${NAME:default}`).
+- `docker compose -f deploy/docker-compose.yml config --quiet` → check the YAML without starting anything.
+- `docker rm -f hotspot-api` → remove the old `docker run` container (name clash).
+- `docker compose -f deploy/docker-compose.yml up -d && ... ps`
+
+Result: db `Healthy` (13 s), api started after it, Flyway connected to `db:5432`, `Started in 70 s`, `curl` → HTTP 401.
+Lesson: started ≠ ready (container "Started" at 11 s, Spring ready at 70 s; slower with low RAM).
+Merged as PR #5 (`build/compose-backend`).
